@@ -2,27 +2,32 @@ import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIp, publicErrorCode } from "@/lib/api-errors";
+import { sniffFileType, validateOrderInput, type ReceiptType } from "@/lib/security";
+import { logSecurityEvent } from "@/lib/security-log";
 import { purchaseBuyerMessage, purchaseOwnerMessage, type RaffleInfo } from "@/lib/messages";
 import { queueWhatsApp, sendTemplate, whatsappMode } from "@/lib/whatsapp";
 import { mergeSettings } from "@/lib/settings";
-import type { PayMethod, SiteSettings, Transaction } from "@/lib/types";
+import type { SiteSettings, Transaction } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 // Vercel limita el cuerpo de la petición a ~4.5 MB
 const MAX_FILE = 4 * 1024 * 1024;
-const FILE_TYPES: Record<string, string> = {
+const EXT: Record<ReceiptType, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf",
 };
-const METHODS: PayMethod[] = ["nequi", "daviplata", "breb", "bancolombia", "cash"];
 
 const fail = (code: string, status = 400) => NextResponse.json({ error: code }, { status });
 
 export async function POST(req: Request) {
   const admin = createAdminClient();
   if (!admin) return fail("SERVER_NOT_CONFIGURED", 500);
+  const ip = clientIp(req);
+  const logFail = (event: "validation_failed" | "invalid_file" | "rate_limited", code: string) =>
+    logSecurityEvent({ event, ip, path: "/api/orders", detail: { code } });
 
+  if (!(req.headers.get("content-type") ?? "").includes("multipart/form-data")) return fail("INVALID_REQUEST");
   let form: FormData;
   try {
     form = await req.formData();
@@ -30,37 +35,58 @@ export async function POST(req: Request) {
     return fail("INVALID_REQUEST");
   }
 
-  const raffleId = String(form.get("raffleId") ?? "");
-  const method = String(form.get("method") ?? "") as PayMethod;
-  const plan = form.get("plan") === "partial" ? "partial" : "full";
-  const amountDeclared = Number(form.get("amountDeclared") ?? 0) || null;
-  const name = String(form.get("name") ?? "");
-  const nationalId = String(form.get("nationalId") ?? "");
-  const phone = String(form.get("phone") ?? "");
-  let numbers: number[] = [];
-  try {
-    numbers = JSON.parse(String(form.get("numbers") ?? "[]"));
-  } catch {}
-
-  if (!/^[0-9a-f-]{36}$/i.test(raffleId) || !METHODS.includes(method)) return fail("INVALID_REQUEST");
-  if (!Array.isArray(numbers) || !numbers.length || !numbers.every((n) => Number.isInteger(n) && n >= 0)) return fail("NO_NUMBERS");
+  // 1. Validación con esquema en el servidor (la del navegador no cuenta)
+  const parsed = validateOrderInput({
+    raffleId: form.get("raffleId"),
+    method: form.get("method"),
+    plan: form.get("plan"),
+    amountDeclared: form.get("amountDeclared"),
+    name: form.get("name"),
+    nationalId: form.get("nationalId"),
+    phone: form.get("phone"),
+    numbers: form.get("numbers"),
+  });
+  if (!parsed.ok) {
+    await logFail("validation_failed", parsed.code);
+    return fail(parsed.code);
+  }
+  const { raffleId, method, plan, amountDeclared, name, nationalId, phone, numbers } = parsed.value;
   if (form.get("consent") !== "true") return fail("CONSENT_REQUIRED");
 
-  // Anti-abuso: máx. 8 intentos de compra cada 10 min por IP
-  const ipKey = "order:" + createHash("sha256").update(clientIp(req) + (process.env.RATE_LIMIT_SALT ?? "rifas")).digest("hex").slice(0, 32);
+  // 2. Anti-abuso: máx. 8 intentos de compra cada 10 min por IP
+  const ipKey = "order:" + createHash("sha256").update(ip + (process.env.RATE_LIMIT_SALT ?? "rifas")).digest("hex").slice(0, 32);
   const { data: allowed } = await admin.rpc("hit_rate_limit", { p_key: ipKey, p_max: 8, p_window_minutes: 10 });
-  if (allowed === false) return fail("RATE_LIMITED", 429);
+  if (allowed === false) {
+    await logFail("rate_limited", "RATE_LIMITED");
+    return fail("RATE_LIMITED", 429);
+  }
 
-  // Comprobante (privado)
+  // 3. Comprobante (privado): el tipo se decide por el CONTENIDO del archivo,
+  //    no por la extensión ni por lo que diga el navegador; el nombre se genera aquí.
   let receiptPath: string | null = null;
+  let receiptBytes: Uint8Array | null = null;
+  let receiptType: ReceiptType | null = null;
   if (method !== "cash") {
     const file = form.get("receipt");
     if (!(file instanceof File) || file.size === 0) return fail("RECEIPT_REQUIRED");
     if (file.size > MAX_FILE) return fail("FILE_TOO_LARGE");
-    const ext = FILE_TYPES[file.type];
-    if (!ext) return fail("INVALID_FILE");
-    receiptPath = `guest/${raffleId}/${Date.now()}-${randomUUID().slice(0, 8)}.${ext}`;
-    const { error: upErr } = await admin.storage.from("receipts").upload(receiptPath, file, { contentType: file.type });
+    receiptBytes = new Uint8Array(await file.arrayBuffer());
+    receiptType = sniffFileType(receiptBytes);
+    if (!receiptType) {
+      await logFail("invalid_file", "INVALID_FILE");
+      return fail("INVALID_FILE");
+    }
+    receiptPath = `guest/${raffleId}/${Date.now()}-${randomUUID()}.${EXT[receiptType]}`;
+  }
+
+  // 4. Solo se sube el archivo si la rifa existe y está a la venta
+  const { data: saleRaffle } = await admin.from("raffles").select("id, status").eq("id", raffleId).maybeSingle();
+  if (!saleRaffle || saleRaffle.status !== "published") return fail("RAFFLE_NOT_AVAILABLE");
+
+  if (receiptPath && receiptBytes && receiptType) {
+    const { error: upErr } = await admin.storage
+      .from("receipts")
+      .upload(receiptPath, receiptBytes, { contentType: receiptType, upsert: false });
     if (upErr) return fail("INVALID_FILE");
   }
 
@@ -70,7 +96,7 @@ export async function POST(req: Request) {
       p_numbers: numbers,
       p_method: method,
       p_plan: plan,
-      p_amount_declared: plan === "partial" ? amountDeclared : null,
+      p_amount_declared: plan === "partial" ? amountDeclared : null, // el TOTAL lo calcula la BD
       p_receipt_path: receiptPath,
       p_buyer_name: name,
       p_buyer_national_id: nationalId,
