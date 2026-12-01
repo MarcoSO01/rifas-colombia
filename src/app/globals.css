@@ -69,3 +69,15 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Documentos legales */
+@layer components {
+  .legal-prose h2 { @apply pt-4 font-display text-xl font-bold text-white; }
+  .legal-prose h3 { @apply pt-2 font-semibold text-white; }
+  .legal-prose a { @apply underline underline-offset-2 hover:text-white; }
+  .legal-prose table { @apply w-full border-collapse text-left text-sm; }
+  .legal-prose th, .legal-prose td { @apply border border-white/10 p-2 align-top; }
+  .legal-prose th { @apply bg-white/5 font-semibold text-white; }
+  .legal-prose ul { @apply list-disc space-y-1 pl-5; }
+  .legal-prose ol { @apply list-decimal space-y-1 pl-5; }
+}

@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { Exo_2, Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import { Navbar } from "@/components/layout/navbar";
 import { getSiteSettings } from "@/lib/settings";
-import { SocialLinks, WhatsAppFloat } from "@/components/social/social-links";
+import { WhatsAppFloat } from "@/components/social/social-links";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { ConsentProvider } from "@/components/privacy/consent";
 import "./globals.css";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -27,15 +28,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // suppressHydrationWarning: extensiones del navegador (traductor, gestores de contraseñas) agregan atributos
     <html lang="es-CO" className={`dark ${sans.variable} ${display.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh font-sans" suppressHydrationWarning>
-        <Navbar />
-        <main className="pb-28">{children}</main>
-        <footer className="container space-y-3 border-t border-white/5 py-8 text-center text-xs text-muted-foreground">
-          <SocialLinks settings={settings} className="justify-center" />
-          <p>{settings.brand_name} · Juego responsable. Solo mayores de 18 años. Datos tratados conforme a la Ley 1581 de 2012.</p>
-          <p><Link href="/login?next=/admin" className="opacity-60 hover:opacity-100">Acceso administrador</Link></p>
-        </footer>
-        <WhatsAppFloat phone={settings.owner_whatsapp} />
-        <Toaster theme="dark" position="top-center" richColors closeButton />
+        <a
+          href="#contenido"
+          className="sr-only z-[100] rounded-xl bg-white px-4 py-2 font-semibold text-black focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        >
+          Saltar al contenido
+        </a>
+        <ConsentProvider>
+          <Navbar />
+          <main id="contenido" tabIndex={-1} className="pb-28 focus:outline-none">{children}</main>
+          <SiteFooter settings={settings} />
+          <WhatsAppFloat phone={settings.owner_whatsapp} />
+          <Toaster theme="dark" position="top-center" richColors closeButton />
+        </ConsentProvider>
       </body>
     </html>
   );

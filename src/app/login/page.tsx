@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { LEGAL_DOCS } from "@/config/legal";
 import { safeNextPath } from "@/lib/security";
 import { ShieldCheck, Zap, Ticket } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +28,7 @@ export default async function LoginPage({
       <Card className="w-full max-w-md animate-float-up">
         <CardContent className="p-8 text-center">
           <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-300 to-brand-600 shadow-brand">
-            <Ticket className="h-8 w-8 text-white" />
+            <Ticket className="h-8 w-8 text-white" aria-hidden />
           </div>
           <h1 className="font-display text-3xl font-black">
             Acceso <span className="text-gradient">administrador</span>
@@ -41,9 +43,13 @@ export default async function LoginPage({
             <GoogleButton next={next} />
           </div>
           <ul className="mt-6 space-y-2 text-left text-sm text-muted-foreground">
-            <li className="flex items-center gap-2"><Zap className="h-4 w-4 text-brand-300" /> Ingresa con el Gmail registrado como administrador.</li>
-            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-300" /> Si tu correo no es admin, volverás al inicio.</li>
+            <li className="flex items-center gap-2"><Zap className="h-4 w-4 text-brand-300" aria-hidden /> Ingresa con el Gmail registrado como administrador.</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden /> Si tu correo no es admin, volverás al inicio.</li>
           </ul>
+          <p className="mt-6 text-xs text-zinc-400">
+            Al ingresar, Google nos comparte tu nombre, correo y foto. Los tratamos según la{" "}
+            <Link href={LEGAL_DOCS.privacidad.ruta} className="underline underline-offset-2">política de datos</Link>.
+          </p>
         </CardContent>
       </Card>
     </div>
