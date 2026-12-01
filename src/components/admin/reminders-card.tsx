@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 type Kind = "payment_reminder" | "draw_reminder";
 interface ManualRecipient { name: string; phone: string; text: string; link: string }
-interface Preview { mode: "api" | "bot" | "manual"; count: number; skipped: number; withoutPhone: number }
+interface Preview { mode: "api" | "bot" | "manual"; count: number; skipped: number; withoutPhone: number; unsubscribed?: number }
 
 const KIND_INFO: Record<Kind, { label: string; desc: string; icon: typeof Wallet }> = {
   payment_reminder: { label: "Recordar pago a deudores", desc: "Abonos con saldo y reservas en efectivo sin pagar", icon: Wallet },
@@ -101,6 +101,7 @@ export function RemindersCard({ raffleId, compact = false }: { raffleId: string;
               {p ? `${p.count} destinatario${p.count === 1 ? "" : "s"}` : previewError ? "No se pudo cargar" : "Cargando…"}
               {p?.skipped ? ` · ${p.skipped} ya avisados hoy` : ""}
               {p?.withoutPhone ? ` · ${p.withoutPhone} sin celular` : ""}
+              {p?.unsubscribed ? ` · ${p.unsubscribed} pidieron no recibir recordatorios` : ""}
             </span>
             <span className="whitespace-normal text-[11px] font-normal opacity-60">{KIND_INFO[k].desc}</span>
           </Button>

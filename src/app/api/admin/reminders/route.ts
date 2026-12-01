@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
+import { optedOutPhones } from "@/lib/privacy";
 import { isUuid } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -65,6 +66,11 @@ export async function POST(req: Request) {
   let recipients = [...groups.values()].map((g) => ({ ...g, numbers: [...new Set(g.numbers)].sort((a, b) => a - b) }));
   if (kind === "payment_reminder") recipients = recipients.filter((g) => g.balance > 0);
 
+  // Antes de cada envío se respeta la lista de bajas (Centro de privacidad)
+  const optedOut = await optedOutPhones(admin, recipients.map((g) => g.phone));
+  const unsubscribed = recipients.filter((g) => optedOut.has(g.phone)).length;
+  recipients = recipients.filter((g) => !optedOut.has(g.phone));
+
   // 3. Evitar duplicados recientes (salvo force)
   let skipped = 0;
   if (!body.force && recipients.length) {
@@ -94,7 +100,7 @@ export async function POST(req: Request) {
   const mode = whatsappMode();
 
   if (body.dryRun) {
-    return NextResponse.json({ mode, count: recipients.length, skipped, withoutPhone });
+    return NextResponse.json({ mode, count: recipients.length, skipped, withoutPhone, unsubscribed });
   }
 
   // 4a. Bot de WhatsApp: se dejan en la bandeja y el bot los envía con pausas
@@ -107,7 +113,7 @@ export async function POST(req: Request) {
       console.error("[reminders] no se pudo encolar:", q.error);
       return NextResponse.json({ error: "No se pudieron poner los mensajes en cola. Revisa que la migración 004 esté aplicada." }, { status: 500 });
     }
-    return NextResponse.json({ mode, queued: q.count, skipped, withoutPhone });
+    return NextResponse.json({ mode, queued: q.count, skipped, withoutPhone, unsubscribed });
   }
 
   // 4b. Modo asistido: se devuelven los mensajes listos para abrir en WhatsApp

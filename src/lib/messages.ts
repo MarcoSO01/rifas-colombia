@@ -1,5 +1,6 @@
 import { METHOD_LABEL, type PayMethod, type PayPlan } from "@/lib/types";
 import { formatCOP, formatDate, padNumber } from "@/lib/utils";
+import { EMPRESA } from "@/config/legal";
 
 /**
  * Cada mensaje devuelve:
@@ -20,9 +21,17 @@ export const firstName = (full: string | null | undefined) => (full ?? "").trim(
 export const numbersText = (nums: number[], total: number) => nums.map((n) => padNumber(n, total)).join(", ");
 const drawText = (r: RaffleInfo) => (r.draw_date ? formatDate(r.draw_date) : "fecha por confirmar");
 
+const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 export function consultUrl() {
-  return `${(process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "")}/consultar`;
+  return `${siteUrl()}/consultar`;
 }
+
+/** Pie de los mensajes: quién escribe y cómo dejar de recibir recordatorios / ver la política */
+const footer = (kind: "purchase" | "reminder") =>
+  `\n\n— ${EMPRESA.nombreComercial}` +
+  (kind === "reminder"
+    ? `\nSi no quieres recibir más recordatorios: ${siteUrl()}/consultar#privacidad`
+    : `\nTratamiento de datos: ${siteUrl()}/legal/privacidad`);
 
 export interface OrderInfo {
   code: string;
@@ -49,7 +58,8 @@ export function purchaseBuyerMessage(o: OrderInfo, r: RaffleInfo) {
   const text =
     `Hola ${params[0]} 👋 Recibimos tu reserva en la rifa *${r.title}*.\n` +
     `🎟️ Números: ${nums}\n💰 Valor: ${params[3]}\n📌 Código de reserva: ${o.code}\n🗓️ Sorteo: ${params[5]}\n` +
-    `Tus números quedan en verificación hasta que confirmemos el pago. Consulta su estado aquí: ${params[6]} ¡Mucha suerte!`;
+    `Tus números quedan en verificación hasta que confirmemos el pago. Consulta su estado aquí: ${params[6]} ¡Mucha suerte!` +
+    footer("purchase");
   return { params, text };
 }
 
@@ -78,7 +88,8 @@ export function paymentReminderMessage(g: BuyerGroup, r: RaffleInfo) {
   const params = [firstName(g.name), r.title, formatCOP(g.balance), nums, drawText(r)];
   const text =
     `Hola ${params[0]}, te recordamos que en la rifa *${r.title}* tienes un saldo pendiente de ${params[2]} por los números ${nums}.\n` +
-    `🗓️ Sorteo: ${params[4]}\nCompleta tu pago para asegurar tu participación. ¡Gracias!`;
+    `🗓️ Sorteo: ${params[4]}\nCompleta tu pago para asegurar tu participación. ¡Gracias!` +
+    footer("reminder");
   return { params, text };
 }
 
@@ -91,6 +102,7 @@ export function drawReminderMessage(g: BuyerGroup, r: RaffleInfo) {
   ].filter(Boolean).join(" ") || "¡Estate pendiente de los resultados!";
   const params = [firstName(g.name), r.title, drawText(r), nums, extra];
   const text =
-    `Hola ${params[0]} 🍀 ¡Se acerca el sorteo de *${r.title}*!\n🗓️ ${params[2]}\n🎟️ Tus números: ${nums}\n${extra}\n¡Mucha suerte!`;
+    `Hola ${params[0]} 🍀 ¡Se acerca el sorteo de *${r.title}*!\n🗓️ ${params[2]}\n🎟️ Tus números: ${nums}\n${extra}\n¡Mucha suerte!` +
+    footer("reminder");
   return { params, text };
 }
