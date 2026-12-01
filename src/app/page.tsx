@@ -54,7 +54,7 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-red-700/20 blur-3xl" />
         <div className="relative max-w-2xl space-y-4">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/40 bg-brand-500/10 px-3 py-1 text-xs font-semibold text-brand-200">
-            <Sparkles className="h-3.5 w-3.5" /> Sorteos con la lotería oficial
+            <Sparkles className="h-3.5 w-3.5" aria-hidden /> Se juega con los resultados de la lotería indicada en cada rifa
           </span>
           {/* leading amplio + padding: evita que la letra cursiva se vea cortada */}
           <h1 className="font-display text-[2.1rem] font-black italic leading-[1.18] sm:text-5xl xl:text-6xl">
@@ -63,12 +63,12 @@ export default async function HomePage() {
           </h1>
           <p className="text-base text-muted-foreground sm:text-lg">
             {settings.tagline ??
-              "Aparta tus puestos en segundos, sin registrarte, y paga como quieras: Nequi, Daviplata, Bre-B, Bancolombia o en efectivo. ¡También puedes abonar!"}
+              "Aparta tus puestos en pocos pasos, sin registrarte, y paga como quieras: Nequi, Daviplata, Bre-B, Bancolombia o en efectivo. ¡También puedes abonar!"}
           </p>
           <div className="flex flex-wrap gap-4 pt-2 text-sm text-foreground/80">
-            <span className="flex items-center gap-1.5"><Zap className="h-4 w-4 text-brand-500" /> Números en tiempo real</span>
-            <span className="flex items-center gap-1.5"><Smartphone className="h-4 w-4 text-brand-500" /> Paga con QR</span>
-            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-brand-500" /> Confirmación por WhatsApp</span>
+            <span className="flex items-center gap-1.5"><Zap className="h-4 w-4 text-brand-500" aria-hidden /> Números en tiempo real</span>
+            <span className="flex items-center gap-1.5"><Smartphone className="h-4 w-4 text-brand-500" aria-hidden /> Paga con QR</span>
+            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-brand-500" aria-hidden /> Confirmación por WhatsApp</span>
           </div>
           <SocialLinks settings={settings} className="pt-2" />
         </div>
@@ -79,7 +79,7 @@ export default async function HomePage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={settings.logo_url ?? "/logo.png"}
-              alt={settings.brand_name}
+              alt=""
               className="relative w-56 max-w-full object-contain drop-shadow-[0_10px_40px_rgba(225,6,0,0.45)] sm:w-72 lg:w-96"
             />
           </div>
