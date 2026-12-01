@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/admin-guard";
+import { isUuid } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   drawReminderMessage, paymentReminderMessage, type BuyerGroup, type RaffleInfo,
@@ -20,19 +21,16 @@ const DEDUPE_HOURS = 6;
  *  - draw_reminder    → todos los compradores activos (pagados, abonados y en verificación)
  */
 export async function POST(req: Request) {
-  // 1. Solo administradores
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
-  const { data: me } = await supabase.from("users").select("role").eq("id", user.id).single();
-  if (me?.role !== "admin") return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+  // 1. Solo administradores (verificado en el servidor y registrado si falla)
+  const guard = await requireAdmin(req);
+  if (!guard.ok) return guard.response;
 
   const admin = createAdminClient();
   if (!admin) return NextResponse.json({ error: "SERVER_NOT_CONFIGURED" }, { status: 500 });
 
   const body = (await req.json().catch(() => ({}))) as { raffleId?: string; kind?: Kind; dryRun?: boolean; force?: boolean };
   const kind: Kind = body.kind === "draw_reminder" ? "draw_reminder" : "payment_reminder";
-  if (!body.raffleId) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
+  if (!isUuid(body.raffleId)) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
 
   const { data: raffle } = await admin
     .from("raffles")
@@ -105,7 +103,10 @@ export async function POST(req: Request) {
       admin,
       recipients.map((g) => ({ kind, phone: g.phone, body: build(g, raffle).text, raffle_id: raffle.id })),
     );
-    if (!q.ok) return NextResponse.json({ error: q.error ?? "No se pudo poner en cola" }, { status: 500 });
+    if (!q.ok) {
+      console.error("[reminders] no se pudo encolar:", q.error);
+      return NextResponse.json({ error: "No se pudieron poner los mensajes en cola. Revisa que la migración 004 esté aplicada." }, { status: 500 });
+    }
     return NextResponse.json({ mode, queued: q.count, skipped, withoutPhone });
   }
 

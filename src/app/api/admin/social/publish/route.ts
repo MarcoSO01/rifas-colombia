@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/admin-guard";
+import { isUuid } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -9,11 +10,9 @@ export const runtime = "nodejs";
  * porque Facebook descarga la imagen desde tu dominio.
  */
 export async function POST(req: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
-  const { data: me } = await supabase.from("users").select("role").eq("id", user.id).single();
-  if (me?.role !== "admin") return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+  const guard = await requireAdmin(req);
+  if (!guard.ok) return guard.response;
+  const supabase = guard.supabase;
 
   const pageId = process.env.FB_PAGE_ID;
   const token = process.env.FB_PAGE_ACCESS_TOKEN;
@@ -25,7 +24,8 @@ export async function POST(req: Request) {
   }
 
   const { raffleId, caption } = (await req.json().catch(() => ({}))) as { raffleId?: string; caption?: string };
-  const { data: raffle } = await supabase.from("raffles").select("id, status").eq("id", raffleId ?? "").maybeSingle();
+  if (!isUuid(raffleId)) return NextResponse.json({ error: "Rifa no encontrada" }, { status: 404 });
+  const { data: raffle } = await supabase.from("raffles").select("id, status").eq("id", raffleId).maybeSingle();
   if (!raffle) return NextResponse.json({ error: "Rifa no encontrada" }, { status: 404 });
   if (raffle.status !== "published") return NextResponse.json({ error: "Publica la rifa antes de compartirla." }, { status: 400 });
 
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   const version = process.env.WHATSAPP_API_VERSION ?? "v23.0";
   const res = await fetch(`https://graph.facebook.com/${version}/${pageId}/photos`, {
     method: "POST",
-    body: new URLSearchParams({ url: imageUrl, caption: caption ?? "", published: "true", access_token: token }),
+    body: new URLSearchParams({ url: imageUrl, caption: String(caption ?? "").slice(0, 5000), published: "true", access_token: token }),
   });
   const json = (await res.json().catch(() => ({}))) as { id?: string; post_id?: string; error?: { message?: string } };
   if (!res.ok) return NextResponse.json({ error: json.error?.message ?? "Facebook rechazó la publicación" }, { status: 400 });

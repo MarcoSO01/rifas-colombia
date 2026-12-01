@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/admin-guard";
+import { isUuid } from "@/lib/security";
 import { buildXlsx } from "@/lib/xlsx";
 import { buildRaffleReport, type ReportPayment, type ReportRaffle, type ReportTicket, type ReportTx } from "@/lib/report";
 
@@ -21,13 +22,12 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
 
 /** GET /api/admin/report?raffleId=<id|all> → archivo .xlsx */
 export async function GET(req: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return new Response("No autorizado", { status: 401 });
-  const { data: me } = await supabase.from("users").select("role").eq("id", user.id).single();
-  if (me?.role !== "admin") return new Response("No autorizado", { status: 403 });
+  const guard = await requireAdmin(req);
+  if (!guard.ok) return guard.response;
+  const supabase = guard.supabase;
 
   const raffleId = new URL(req.url).searchParams.get("raffleId") ?? "all";
+  if (raffleId !== "all" && !isUuid(raffleId)) return new Response("Rifa no encontrada", { status: 404 });
   const single = raffleId !== "all";
 
   let rq = supabase.from("raffles").select("id, title, slug, ticket_price, total_numbers, draw_date, status").order("created_at");
