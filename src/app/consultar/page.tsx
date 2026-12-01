@@ -1,4 +1,5 @@
 import { LookupForm } from "@/components/orders/lookup-form";
+import { PrivacyCenter } from "@/components/privacy/privacy-center";
 
 export const metadata = { title: "Consultar mis números" };
 
@@ -12,6 +13,7 @@ export default function ConsultarPage() {
         </p>
       </div>
       <LookupForm />
+      <PrivacyCenter />
     </div>
   );
 }
