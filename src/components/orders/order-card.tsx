@@ -30,7 +30,7 @@ export function OrderCard({ order: tx }: { order: PublicOrder }) {
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {tx.numbers.map((n) => (
-          <span key={n} className={`rounded-lg px-2 py-0.5 font-display font-black ${n === winner ? "bg-brand-400 text-white" : "bg-white/10"}`}>
+          <span key={n} className={`rounded-lg px-2 py-0.5 font-display font-black ${n === winner ? "bg-brand-600 text-white" : "bg-white/10"}`}>
             {padNumber(n, total)}
           </span>
         ))}

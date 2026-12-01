@@ -9,7 +9,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-brand hover:brightness-110",
+          "bg-gradient-to-b from-brand-600 to-brand-700 text-white shadow-brand hover:brightness-110",
         secondary: "bg-white text-neutral-950 shadow-lg shadow-white/10 hover:bg-white/90",
         whatsapp: "bg-[#25D366] text-white shadow-lg shadow-[#25D366]/25 hover:brightness-105",
         outline: "border border-white/15 bg-white/[0.03] hover:bg-white/[0.08]",

@@ -63,6 +63,7 @@ export function MediaCarousel({ slides, aspect = "aspect-[4/3]", autoplayMs, cla
           key={s.id}
           className={cn("absolute inset-0 transition-opacity duration-500", i === index ? "z-10 opacity-100" : "pointer-events-none opacity-0")}
           aria-hidden={i !== index}
+          inert={i !== index}
         >
           <SlideView slide={s} active={i === index} />
         </div>
@@ -73,20 +74,24 @@ export function MediaCarousel({ slides, aspect = "aspect-[4/3]", autoplayMs, cla
       {count > 1 && (
         <>
           <button type="button" onClick={() => go(-1)} aria-label="Anterior" className="absolute left-2 top-1/2 z-30 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/50 backdrop-blur transition hover:bg-black/70">
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5" aria-hidden />
           </button>
           <button type="button" onClick={() => go(1)} aria-label="Siguiente" className="absolute right-2 top-1/2 z-30 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/50 backdrop-blur transition hover:bg-black/70">
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-5 w-5" aria-hidden />
           </button>
-          <div className="absolute bottom-2 left-1/2 z-30 flex -translate-x-1/2 gap-1.5">
+          <div className="absolute bottom-1 left-1/2 z-30 flex -translate-x-1/2">
             {slides.map((s, i) => (
+              // Área táctil de 24×24 px (WCAG 2.2) con el punto visible dentro
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setIndex(i)}
-                aria-label={`Ir a ${i + 1}`}
-                className={cn("h-2 rounded-full transition-all", i === index ? "w-6 bg-brand-300" : "w-2 bg-white/50")}
-              />
+                aria-label={`Ir a la imagen ${i + 1} de ${count}`}
+                aria-current={i === index ? "true" : undefined}
+                className="grid h-6 min-w-6 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <span className={cn("h-2 rounded-full transition-all", i === index ? "w-6 bg-brand-300" : "w-2 bg-white/70")} />
+              </button>
             ))}
           </div>
         </>

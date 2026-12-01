@@ -11,13 +11,13 @@ export function RaffleCard({ raffle, index = 0 }: { raffle: RaffleSummary; index
   return (
     <Link
       href={`/rifas/${raffle.slug}`}
-      className="group glass block animate-float-up overflow-hidden rounded-3xl transition duration-300 hover:-translate-y-1 hover:border-brand-400/40 hover:shadow-brand"
+      className="group glass block animate-float-up overflow-hidden rounded-3xl transition duration-300 hover:-translate-y-1 hover:border-brand-400/40 hover:shadow-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
       style={{ animationDelay: `${index * 70}ms` }}
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-zinc-900 to-black">
         {raffle.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={raffle.image_url} alt={raffle.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+          <img src={raffle.image_url} alt={`Premio: ${raffle.prize}`} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         ) : (
           <div className="grid h-full place-items-center"><Gift className="h-16 w-16 text-brand-400/60" /></div>
         )}
@@ -46,7 +46,7 @@ export function RaffleCard({ raffle, index = 0 }: { raffle: RaffleSummary; index
               </p>
             </div>
           ) : raffle.status === "published" ? (
-            <span className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-b from-brand-500 to-brand-700 px-3 py-2 text-sm font-bold text-white shadow-brand transition group-hover:brightness-110">
+            <span className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-b from-brand-600 to-brand-700 px-3 py-2 text-sm font-bold text-white shadow-brand transition group-hover:brightness-110">
               Participar <ArrowRight className="h-4 w-4" />
             </span>
           ) : null}

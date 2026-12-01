@@ -148,7 +148,7 @@ export function ReservationsPanel({ raffles }: { raffles: RaffleLite[] }) {
                 onClick={() => setFilter(f.id)}
                 className={cn(
                   "whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition",
-                  filter === f.id ? "bg-brand-400 text-white" : "text-muted-foreground hover:bg-white/5",
+                  filter === f.id ? "bg-brand-600 text-white" : "text-muted-foreground hover:bg-white/5",
                 )}
               >
                 {f.label}

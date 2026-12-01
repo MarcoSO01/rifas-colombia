@@ -66,6 +66,7 @@ export function NumberGrid({
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            aria-label="Buscar un número"
             inputMode="numeric"
             placeholder={`Buscar número (0 - ${padNumber(total - 1, total)})`}
             value={query}
@@ -74,7 +75,7 @@ export function NumberGrid({
           />
         </div>
         {!readOnly && onRandom && (
-          <Button type="button" variant="secondary" onClick={onRandom} className="shrink-0">
+          <Button type="button" variant="secondary" onClick={onRandom} className="shrink-0" aria-label="Elegir un número al azar">
             <Shuffle /> <span className="hidden sm:inline">Al azar</span>
           </Button>
         )}
@@ -148,7 +149,7 @@ const STATE_STYLES: Record<CellState, string> = {
   available:
     "border-zinc-500/60 bg-zinc-700/80 text-white shadow-sm shadow-black/30 hover:-translate-y-0.5 hover:border-white hover:bg-zinc-600",
   selected:
-    "animate-pop border-brand-300 bg-gradient-to-br from-brand-400 via-brand-600 to-brand-800 text-white shadow-brand",
+    "animate-pop border-brand-300 bg-gradient-to-br from-brand-600 via-brand-700 to-brand-800 text-white shadow-brand",
   pending: "stripes cursor-not-allowed border-sky-400/40 bg-sky-500/10 text-sky-200",
   partial: "half-fill cursor-not-allowed border-violet-400/50 text-violet-100",
   paid: "cursor-not-allowed border-black/20 bg-zinc-950/70 text-white/25",
@@ -178,11 +179,11 @@ const NumberCell = memo(function NumberCell({
       aria-pressed={state === "selected"}
       aria-label={`Número ${label}, ${STATE_LABEL[state]}${mine ? ", tuyo" : ""}`}
       className={cn(
-        "relative flex aspect-square select-none items-center justify-center rounded-xl border font-display text-[15px] font-extrabold tabular-nums transition-all duration-200 sm:text-lg lg:text-xl",
+        "relative flex aspect-square select-none items-center justify-center rounded-xl border font-display text-[15px] font-extrabold tabular-nums transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-800 sm:text-lg lg:text-xl",
         STATE_STYLES[state],
         mine && "ring-2 ring-emerald-400 ring-offset-2 ring-offset-zinc-800",
         highlight && "ring-2 ring-brand-300 ring-offset-2 ring-offset-zinc-800",
-        winner && "!border-brand-300 !bg-brand-400 !text-white shadow-brand",
+        winner && "!border-brand-300 !bg-brand-600 !text-white shadow-brand",
       )}
     >
       {label}

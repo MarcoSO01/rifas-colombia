@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ArrowRight, Trash2, X } from "lucide-react";
 import type { MediaKind, PaymentMethod, Raffle } from "@/lib/types";
 import { cn, formatCOP, padNumber } from "@/lib/utils";
+import { orderTotal } from "@/lib/pricing";
 import { effectiveStatus, useNow, useRaffleTickets } from "@/hooks/use-raffle-tickets";
 import { Button } from "@/components/ui/button";
 import { GridLegend, NumberGrid } from "./number-grid";
@@ -25,6 +26,8 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
   const now = useNow(1000);
   const { tickets, loading, live, refresh, onChange } = useRaffleTickets(raffle.id);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const selectedCountRef = useRef(0);
+  selectedCountRef.current = selected.size;
   // Las compras hechas desde este celular se recuerdan localmente (sin cuenta)
   const [myTxIds, setMyTxIds] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -35,6 +38,19 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const checkoutOpenRef = useRef(false);
   checkoutOpenRef.current = checkoutOpen;
+  // Al cerrar el formulario, el foco vuelve a "Apartar" (o al tablero si ya no hay selección)
+  const apartarRef = useRef<HTMLButtonElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !checkoutOpen) {
+      requestAnimationFrame(() => {
+        const target = selectedCountRef.current > 0 ? apartarRef.current : boardRef.current;
+        target?.focus();
+      });
+    }
+    wasOpen.current = checkoutOpen;
+  }, [checkoutOpen]);
   const storageKey = `rifa:sel:${raffle.id}`;
 
   const salesOpen =
@@ -130,7 +146,7 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
   };
 
   const sortedSelection = useMemo(() => [...selected].sort((a, b) => a - b), [selected]);
-  const total = sortedSelection.length * raffle.ticket_price;
+  const total = orderTotal(raffle.ticket_price, sortedSelection.length);
 
   return (
     <>
@@ -151,7 +167,7 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
           </div>
         )}
 
-        <div className="board-panel">
+        <div className="board-panel" ref={boardRef} tabIndex={-1} aria-label="Tablero de números">
           <div className="space-y-4 p-3 sm:p-6">
             {!salesOpen && (
               <p className="rounded-xl border border-sky-400/30 bg-sky-400/10 p-3 text-center text-sm text-sky-100">
@@ -185,6 +201,7 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
           "fixed inset-x-0 bottom-0 z-40 border-t border-brand-400/20 bg-background/90 backdrop-blur-xl transition-transform duration-300",
           selected.size ? "translate-y-0" : "translate-y-full",
         )}
+        inert={selected.size === 0}
       >
         <div className="container flex items-center gap-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="min-w-0 flex-1">
@@ -193,7 +210,7 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
                 <button
                   key={n}
                   onClick={() => toggle(n)}
-                  className="flex shrink-0 items-center gap-0.5 rounded-lg bg-brand-400 px-2 py-0.5 font-display text-sm font-black text-white"
+                  className="flex shrink-0 items-center gap-0.5 rounded-lg bg-brand-600 px-2 py-0.5 font-display text-sm font-black text-white"
                 >
                   {padNumber(n, raffle.total_numbers)} <X className="h-3 w-3" />
                 </button>
@@ -207,7 +224,7 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
           <Button variant="ghost" size="icon" onClick={() => setSelected(new Set())} aria-label="Limpiar selección">
             <Trash2 />
           </Button>
-          <Button size="lg" onClick={proceed} className="px-5">
+          <Button ref={apartarRef} size="lg" onClick={proceed} className="px-5">
             Apartar <ArrowRight />
           </Button>
         </div>

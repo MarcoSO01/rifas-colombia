@@ -175,7 +175,7 @@ export function MediaManager({ raffleId, placements, title = "Fotos, videos y ba
                   { id: "file" as const, label: "Foto / video", icon: Film },
                   { id: "link" as const, label: "Enlace", icon: Link2 },
                 ].map((m) => (
-                  <button key={m.id} type="button" onClick={() => setMode(m.id)} className={cn("flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition", mode === m.id ? "bg-brand-400 text-white" : "text-muted-foreground hover:bg-white/5")}>
+                  <button key={m.id} type="button" onClick={() => setMode(m.id)} className={cn("flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition", mode === m.id ? "bg-brand-600 text-white" : "text-muted-foreground hover:bg-white/5")}>
                     <m.icon className="h-4 w-4" /> {m.label}
                   </button>
                 ))}
