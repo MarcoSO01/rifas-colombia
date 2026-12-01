@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { safeNextPath } from "@/lib/security";
 import { ShieldCheck, Zap, Ticket } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { GoogleButton } from "@/components/layout/google-button";
@@ -11,12 +12,14 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
-  const { next = "/admin", error } = await searchParams;
+  const { next: rawNext, error } = await searchParams;
+  // Solo rutas internas: evita redirecciones abiertas (?next=//otro-sitio.com)
+  const next = safeNextPath(rawNext, "/admin");
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user) redirect(next.startsWith("/") ? next : "/");
+  if (user) redirect(next);
 
   return (
     <div className="container grid min-h-[75dvh] place-items-center py-10">
