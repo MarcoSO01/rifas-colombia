@@ -49,7 +49,9 @@ function orderForm(overrides = {}, file) {
     nationalId: randomCedula(),
     phone: randomPhone(),
     numbers: JSON.stringify([1, 2]),
-    consent: "true",
+    adult: "true",
+    consentTerms: "true",
+    consentPrivacy: "true",
     ...overrides,
   };
   for (const [k, v] of Object.entries(base)) f.set(k, v);
@@ -100,7 +102,7 @@ test("API de admin sin sesión responde 401/403", async () => {
 // Fase 2: CSRF — peticiones que cambian estado desde otro sitio
 // ---------------------------------------------------------------------------
 test("POST desde otro sitio (Origin ajeno) se rechaza con 403", async () => {
-  for (const path of ["/api/lookup", "/api/orders", "/api/admin/reminders", "/auth/signout"]) {
+  for (const path of ["/api/lookup", "/api/orders", "/api/privacy", "/api/admin/reminders", "/api/admin/privacy", "/auth/signout"]) {
     const res = await fetch(`${BASE}${path}`, {
       method: "POST",
       redirect: "manual",
@@ -279,4 +281,80 @@ test("Supabase (anon): no puede listar ni descargar comprobantes", { skip: !SB_U
   assert.ok(!Array.isArray(body) || body.length === 0, "el público pudo listar comprobantes");
   const get = await sb(`/storage/v1/object/receipts/guest/cualquiera.png`);
   assert.ok(get.status >= 400);
+});
+
+// ---------------------------------------------------------------------------
+// Cumplimiento: consentimientos, centro de privacidad y documentos legales
+// ---------------------------------------------------------------------------
+test("compra sin confirmar mayoría de edad se rechaza (ADULT_REQUIRED)", async () => {
+  const res = await fetch(`${BASE}/api/orders`, {
+    method: "POST",
+    headers: { origin: BASE, "x-forwarded-for": fakeIp() },
+    body: orderForm({ method: "cash", adult: "false" }),
+  });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, "ADULT_REQUIRED");
+});
+
+test("compra sin aceptar reglamento o política de datos se rechaza (CONSENT_REQUIRED)", async () => {
+  for (const missing of ["consentTerms", "consentPrivacy"]) {
+    const res = await fetch(`${BASE}/api/orders`, {
+      method: "POST",
+      headers: { origin: BASE, "x-forwarded-for": fakeIp() },
+      body: orderForm({ method: "cash", [missing]: "false" }),
+    });
+    assert.equal(res.status, 400, missing);
+    assert.equal((await res.json()).error, "CONSENT_REQUIRED", missing);
+  }
+});
+
+test("centro de privacidad: valida datos y no revela nada de quien no compró", async () => {
+  const bad = await fetch(`${BASE}/api/privacy`, {
+    method: "POST",
+    headers: { origin: BASE, "content-type": "application/json", "x-forwarded-for": fakeIp() },
+    body: JSON.stringify({ action: "export", nationalId: "x", phone: "1" }),
+  });
+  assert.equal(bad.status, 400);
+  const none = await fetch(`${BASE}/api/privacy`, {
+    method: "POST",
+    headers: { origin: BASE, "content-type": "application/json", "x-forwarded-for": fakeIp() },
+    body: JSON.stringify({ action: "export", nationalId: randomCedula(), phone: randomPhone() }),
+  });
+  assert.equal(none.status, 404);
+  assert.equal((await none.json()).error, "NO_DATA");
+});
+
+test("API de privacidad del admin sin sesión responde 401", async () => {
+  const res = await fetch(`${BASE}/api/admin/privacy`, {
+    method: "POST",
+    headers: { origin: BASE, "content-type": "application/json" },
+    body: JSON.stringify({ action: "purge_receipts" }),
+  });
+  assert.equal(res.status, 401);
+});
+
+test("los 4 documentos legales y contacto existen, con versión y fecha", async () => {
+  for (const path of ["/legal/privacidad", "/legal/terminos", "/legal/reembolsos", "/legal/cookies", "/contacto"]) {
+    const res = await fetch(`${BASE}${path}`);
+    assert.equal(res.status, 200, path);
+    const html = await res.text();
+    if (path.startsWith("/legal")) {
+      assert.match(html, /Versión\s*(<!-- -->)?\s*\d+\.\d+/, `${path} sin versión`);
+      assert.match(html, /\d{4}-\d{2}-\d{2}/, `${path} sin fecha`);
+    }
+  }
+});
+
+test("el pie de página enlaza los documentos legales y la configuración de cookies", async () => {
+  const html = await (await fetch(`${BASE}/`)).text();
+  for (const href of ["/legal/terminos", "/legal/privacidad", "/legal/reembolsos", "/legal/cookies", "/contacto"]) {
+    assert.ok(html.includes(`href="${href}"`), `falta enlace a ${href}`);
+  }
+  assert.ok(html.includes("Preferencias de cookies"));
+  assert.ok(html.includes('href="#contenido"'), "falta el enlace para saltar al contenido");
+});
+
+test("la página /perfil de la versión 1 (pedía fecha de nacimiento) ya no existe", async () => {
+  const res = await fetch(`${BASE}/perfil`, { redirect: "manual" });
+  assert.equal(res.status, 404);
 });

@@ -1,6 +1,6 @@
 # Informe de seguridad — Iñistare Sorteos
 
-**Fecha:** 30 de noviembre de 2026  
+**Fecha:** 30 de noviembre de 2026 (actualizado el mismo día con las fases 8 a 12; ver también `COMPLIANCE_REPORT.md`)  
 **Alcance:** repositorio `rifas-colombia` (web Next.js + Supabase + bot de WhatsApp), commit base `3d953dd`  
 **Método:** lectura del código, escaneo del historial de git, `npm audit` y 26 pruebas automáticas (`npm run test:security`) contra la app corriendo en local (`next start`, puerto 3100). No se hicieron pruebas contra la página publicada en Vercel.
 
@@ -200,3 +200,19 @@ Comando: `npm run build && npx next start -p 3100`, luego `npm run test:security
 5. **Next 16 y las dependencias del bot:** actualizar en una tanda aparte (sección 5).
 6. **Monitoreo:** revisa **Admin → Seguridad** una vez por semana. Muchos `csrf_blocked` o `rate_limited` desde la misma IP indican que alguien está probando la página.
 7. **Legal:** las IP y cédulas son datos personales (Ley 1581 de 2012). Se guardan 90 días en `security_events`; menciónalo en tu política de tratamiento de datos.
+
+---
+
+## 8. Actualización — superficie nueva de las fases 8 a 12
+
+| # | Cambio | Riesgo revisado | Prueba |
+|---|---|---|---|
+| S1 | `POST /api/privacy`: centro de privacidad del titular | Enumeración de cédulas o celulares, spam al WhatsApp del dueño, CSRF | Valida el formato; límite por IP (10/10 min) y por cédula (10/h, compartido con la consulta); exige JSON; la protección CSRF del middleware aplica; a quien no compró le responde 404 sin revelar nada. Tests: "centro de privacidad…" y CSRF ✔ |
+| S2 | `POST /api/admin/privacy`: anonimizar, resolver y purgar comprobantes | Acceso sin ser admin; borrado masivo | `requireAdmin()` en el servidor + `assert_admin()` dentro de la función SQL; la anonimización no toca compras activas; confirmación en la interfaz. Test: sin sesión → 401 ✔ |
+| S3 | Migración 007: tablas `consent_records`, `data_requests` y `whatsapp_optouts` | Lectura pública de datos personales | RLS activo; el público no tiene permisos (`revoke all`); solo el admin lee. Los consentimientos guardan un **hash** del titular, no la cédula |
+| S4 | Checkout: consentimientos por finalidad | Saltarse la casilla desde fuera del navegador | El servidor exige `adult`, `consentTerms` y `consentPrivacy` (`ADULT_REQUIRED` / `CONSENT_REQUIRED`). Tests ✔ |
+| S5 | Precio | Diferencia entre lo mostrado y lo cobrado | Fórmula única + verificación en el servidor tras crear la orden + 5 tests ✔ |
+| S6 | `/perfil` (v1) eliminado | Recolección innecesaria accesible a cualquier cuenta de Google | `GET /perfil` → 404 ✔ |
+| S7 | Videos de terceros | Peticiones a terceros sin consentimiento | Navegador limpio: solo `localhost` y `supabase.co` antes de aceptar ✔ |
+
+**Total de pruebas automáticas:** 38 de 38 ✔ (`npm run test:security`). Accesibilidad: `npm run test:a11y`, todas las páginas medidas con 100.

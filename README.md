@@ -266,3 +266,14 @@ Los recordatorios no se repiten a la misma persona en 6 horas (si insistes, el p
 - Exportar compradores a Excel desde el panel.
 - Pasarela opcional (Wompi / Bold) para quien prefiera pagar en línea.
 - Sorteo interno con semilla verificable cuando no se use la lotería oficial.
+
+
+## Seguridad, privacidad y cumplimiento (diciembre 2026)
+
+1. En Supabase → SQL Editor ejecuta, en orden: `supabase/006_seguridad.sql` y `supabase/007_privacidad.sql`.
+2. Completa los datos de la empresa en `src/config/legal.ts` (los campos `[COMPLETAR]`).
+3. Pruebas (con `npm run build && npx next start -p 3100` corriendo):
+   - `npm run test:security` → seguridad, consentimientos, privacidad y precio
+   - `npm run test:a11y` → accesibilidad (Lighthouse)
+4. Informes: `SECURITY_REPORT.md`, `COMPLIANCE_REPORT.md` y `CREDITS.md`.
+5. Panel: **Admin → Privacidad** (solicitudes de titulares, anonimizar, borrar comprobantes viejos) y **Admin → Seguridad** (actividad sospechosa).

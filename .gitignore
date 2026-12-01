@@ -14,3 +14,4 @@ bot/.wwebjs_cache
 
 # Salidas de pruebas y builds locales
 tests/*.txt
+tests/a11y/
