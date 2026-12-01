@@ -50,7 +50,7 @@ export function OrderCard({ order: tx }: { order: PublicOrder }) {
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>{METHOD_LABEL[tx.method]}{tx.plan === "partial" ? ` · abono declarado ${formatCOP(tx.amount_declared)}` : ""}</span>
-        {tx.status === "pending" && (
+        {tx.status === "pending" && tx.expires_at && (
           <span>Vence en <Countdown to={tx.expires_at} className="text-sky-200" /></span>
         )}
         {tx.raffles?.draw_date && tx.raffles.status !== "finished" && <span>Sorteo: {formatDate(tx.raffles.draw_date)}</span>}

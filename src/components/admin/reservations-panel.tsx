@@ -302,6 +302,11 @@ function ReservationCard({
             <Clock className="h-3.5 w-3.5" /> <Countdown to={tx.expires_at} />
           </span>
         )}
+        {tx.status === "pending" && !tx.expires_at && (
+          <span className="ml-auto inline-flex items-center gap-1 text-muted-foreground">
+            <Clock className="h-3.5 w-3.5" /> Sin vencimiento
+          </span>
+        )}
       </div>
 
       {tx.admin_note && <p className="mt-2 text-xs italic text-muted-foreground">“{tx.admin_note}”</p>}
@@ -314,7 +319,7 @@ function ReservationCard({
           <Button size="sm" variant="outline" onClick={onAbono} disabled={!!busy} className="border-violet-400/40 text-violet-100">
             <Coins /> Abono
           </Button>
-          {tx.status === "pending" ? (
+          {tx.status === "pending" && tx.expires_at ? (
             <Button size="sm" variant="outline" onClick={wrap("ext", onExtend)} disabled={!!busy}>
               {busy === "ext" ? <Loader2 className="animate-spin" /> : <Clock />} +30 min
             </Button>

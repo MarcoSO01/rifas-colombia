@@ -105,7 +105,7 @@ export function NumberGrid({
       {/* Cuadrícula */}
       <div
         className={cn(
-          "grid gap-1.5 sm:gap-2",
+          "mx-auto grid max-w-[1000px] gap-1.5 sm:gap-2.5",
           digitsClass(total),
           loading && "pointer-events-none animate-pulse opacity-60",
         )}
@@ -146,13 +146,13 @@ function digitsClass(total: number) {
 
 const STATE_STYLES: Record<CellState, string> = {
   available:
-    "border-white/10 bg-white/[0.05] text-foreground hover:-translate-y-0.5 hover:border-white/70 hover:bg-white/10",
+    "border-zinc-500/60 bg-zinc-700/80 text-white shadow-sm shadow-black/30 hover:-translate-y-0.5 hover:border-white hover:bg-zinc-600",
   selected:
     "animate-pop border-brand-300 bg-gradient-to-br from-brand-400 via-brand-600 to-brand-800 text-white shadow-brand",
   pending: "stripes cursor-not-allowed border-sky-400/40 bg-sky-500/10 text-sky-200",
   partial: "half-fill cursor-not-allowed border-violet-400/50 text-violet-100",
-  paid: "cursor-not-allowed border-white/5 bg-black/40 text-white/25",
-  taken: "cursor-not-allowed border-white/5 bg-black/50 text-white/20",
+  paid: "cursor-not-allowed border-black/20 bg-zinc-950/70 text-white/25",
+  taken: "cursor-not-allowed border-black/20 bg-zinc-950/70 text-white/25",
 };
 
 const STATE_LABEL: Record<CellState, string> = {
@@ -178,10 +178,10 @@ const NumberCell = memo(function NumberCell({
       aria-pressed={state === "selected"}
       aria-label={`Número ${label}, ${STATE_LABEL[state]}${mine ? ", tuyo" : ""}`}
       className={cn(
-        "relative flex aspect-square select-none items-center justify-center rounded-xl border font-display text-[15px] font-extrabold tabular-nums transition-all duration-200 sm:text-base",
+        "relative flex aspect-square select-none items-center justify-center rounded-xl border font-display text-[15px] font-extrabold tabular-nums transition-all duration-200 sm:text-lg lg:text-xl",
         STATE_STYLES[state],
-        mine && "ring-2 ring-emerald-400 ring-offset-2 ring-offset-background",
-        highlight && "ring-2 ring-brand-300 ring-offset-2 ring-offset-background",
+        mine && "ring-2 ring-emerald-400 ring-offset-2 ring-offset-zinc-800",
+        highlight && "ring-2 ring-brand-300 ring-offset-2 ring-offset-zinc-800",
         winner && "!border-brand-300 !bg-brand-400 !text-white shadow-brand",
       )}
     >
@@ -206,19 +206,19 @@ function StateIcon({ state, mine, winner }: { state: CellState; mine: boolean; w
 export function GridLegend({ detailed = false }: { detailed?: boolean }) {
   const items: { cls: string; label: string }[] = detailed
     ? [
-        { cls: "border-white/15 bg-white/[0.06]", label: "Disponible" },
+        { cls: "border-zinc-500/60 bg-zinc-700", label: "Disponible" },
         { cls: "border-brand-300 bg-gradient-to-br from-brand-400 to-brand-700", label: "Seleccionado" },
         { cls: "stripes border-sky-400/40 bg-sky-500/10", label: "En verificación" },
         { cls: "half-fill border-violet-400/50", label: "Con abono" },
-        { cls: "border-white/5 bg-black/50", label: "Vendido" },
+        { cls: "border-black/20 bg-zinc-950", label: "Vendido" },
       ]
     : [
-        { cls: "border-white/15 bg-white/[0.06]", label: "Disponible" },
+        { cls: "border-zinc-500/60 bg-zinc-700", label: "Disponible" },
         { cls: "border-brand-300 bg-gradient-to-br from-brand-400 to-brand-700", label: "Tu selección" },
-        { cls: "border-white/5 bg-black/50", label: "No disponible" },
+        { cls: "border-black/20 bg-zinc-950", label: "No disponible" },
       ];
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-300 sm:text-sm">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
           <span className={cn("h-4 w-4 rounded-md border", i.cls)} /> {i.label}

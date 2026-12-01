@@ -44,6 +44,7 @@ export function RaffleForm({ raffle }: { raffle?: Raffle }) {
     max_numbers_per_order: String(raffle?.max_numbers_per_order ?? 20),
     winner_number: raffle?.winner_number != null ? String(raffle.winner_number) : "",
   });
+  const noLimit = f.hold_minutes === "0" && f.verification_minutes === "0";
   const [slugTouched, setSlugTouched] = useState(isEdit);
   const [busy, setBusy] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -197,8 +198,33 @@ export function RaffleForm({ raffle }: { raffle?: Raffle }) {
         <details className="rounded-2xl border border-white/10 bg-black/20 p-4">
           <summary className="cursor-pointer text-sm font-semibold">Reglas de reserva y abonos</summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label="Minutos de reserva sin comprobante (efectivo)"><Input type="number" min={5} max={1440} value={f.hold_minutes} onChange={set("hold_minutes")} /></Field>
-            <Field label="Minutos para verificar comprobante"><Input type="number" min={15} max={10080} value={f.verification_minutes} onChange={set("verification_minutes")} /></Field>
+            {/* 0 minutos = la reserva no se vence sola (requiere migración 005) */}
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-brand-500/30 bg-brand-500/10 p-3 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[#e10600]"
+                checked={noLimit}
+                onChange={(e) =>
+                  setF((prev) => ({
+                    ...prev,
+                    hold_minutes: e.target.checked ? "0" : "30",
+                    verification_minutes: e.target.checked ? "0" : "1440",
+                  }))
+                }
+              />
+              <span>
+                <b>Sin límite de tiempo</b>
+                <span className="block text-xs text-muted-foreground">
+                  Los números quedan apartados hasta que tú apruebes o rechaces la compra. No se liberan solos.
+                </span>
+              </span>
+            </label>
+            {!noLimit && (
+              <>
+                <Field label="Minutos de reserva sin comprobante (efectivo)"><Input type="number" min={5} max={43200} value={f.hold_minutes} onChange={set("hold_minutes")} /></Field>
+                <Field label="Minutos para verificar comprobante"><Input type="number" min={15} max={43200} value={f.verification_minutes} onChange={set("verification_minutes")} /></Field>
+              </>
+            )}
             <Field label="Abono mínimo (%)"><Input type="number" min={1} max={99} value={f.min_partial_percent} onChange={set("min_partial_percent")} /></Field>
             <Field label="Máx. números por compra"><Input type="number" min={1} max={500} value={f.max_numbers_per_order} onChange={set("max_numbers_per_order")} /></Field>
           </div>

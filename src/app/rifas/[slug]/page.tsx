@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { BookOpen, CalendarDays, Crown, Landmark, Ticket } from "lucide-react";
+import { BookOpen, CalendarDays, Crown, Images, Landmark, Ticket } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteSettings } from "@/lib/settings";
 import type { MediaItem, PaymentMethod, Raffle } from "@/lib/types";
 import { RAFFLE_STATUS_LABEL } from "@/lib/types";
-import { cn, formatCOP, formatDate, padNumber } from "@/lib/utils";
+import { formatCOP, formatDate, padNumber } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Countdown } from "@/components/raffle/countdown";
 import { RaffleBoard } from "@/components/raffle/raffle-board";
@@ -46,14 +46,13 @@ export default async function RafflePage({ params }: Params) {
 
   const items = (media ?? []) as MediaItem[];
   const gallery = items.filter((m) => m.placement === "gallery");
-  const left = items.filter((m) => m.placement === "side_left");
-  const right = items.filter((m) => m.placement === "side_right");
+  // Antes eran banners laterales; ahora van todos en una sección debajo del tablero
+  const extras = items.filter((m) => m.placement === "side_left" || m.placement === "side_right");
   const rules = items.filter((m) => m.placement === "rules");
   const howtoResolved = resolveMedia(settings.howto_video_url);
   const howto = howtoResolved && settings.howto_video_url
     ? { url: settings.howto_video_url, kind: kindForLink(howtoResolved), title: settings.howto_title }
     : null;
-  const hasSides = left.length + right.length > 0;
 
   const slides: Slide[] = [
     ...(raffle.image_url ? [{ id: "main", kind: "image" as const, url: raffle.image_url }] : []),
@@ -61,15 +60,9 @@ export default async function RafflePage({ params }: Params) {
   ];
 
   return (
-    <div className={cn("mx-auto w-full max-w-[1880px] py-6 lg:py-10", hasSides && "2xl:grid 2xl:grid-cols-[250px_minmax(0,1fr)_250px] 2xl:gap-6 2xl:px-6")}>
-      {/* Banners laterales (pantallas grandes) */}
-      {hasSides && (
-        <aside className="hidden 2xl:block">
-          <SideBanners items={left} className="sticky top-24 space-y-4" />
-        </aside>
-      )}
-
-      <div className="container grid gap-6 lg:grid-cols-[380px_1fr] lg:gap-8">
+    <div className="mx-auto w-full max-w-[1500px] px-3 py-6 sm:px-6 lg:py-10">
+      {/* Info del premio a un lado y el tablero grande al otro */}
+      <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[360px_minmax(0,1fr)]">
         {/* Info de la rifa */}
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <div className="glass overflow-hidden rounded-3xl">
@@ -130,6 +123,16 @@ export default async function RafflePage({ params }: Params) {
           />
         </section>
 
+        {/* Fotos, videos y publicidad debajo del tablero */}
+        {extras.length > 0 && (
+          <section className="space-y-4 lg:col-span-2">
+            <h2 className="flex items-center gap-2 font-display text-2xl font-black italic">
+              <Images className="h-6 w-6 text-brand-500" /> Fotos y videos
+            </h2>
+            <SideBanners items={extras} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4" />
+          </section>
+        )}
+
         {/* ¿Cómo se juega? — metodología (video, PDF o imagen) */}
         {(rules.length > 0 || raffle.lottery_reference) && (
           <section className="space-y-4 lg:col-span-2">
@@ -152,15 +155,7 @@ export default async function RafflePage({ params }: Params) {
           </section>
         )}
 
-        {/* Banners en celular / tablet */}
-        {hasSides && <SideBanners items={[...left, ...right]} className="grid grid-cols-2 gap-3 lg:col-span-2 2xl:hidden" />}
       </div>
-
-      {hasSides && (
-        <aside className="hidden 2xl:block">
-          <SideBanners items={right} className="sticky top-24 space-y-4" />
-        </aside>
-      )}
     </div>
   );
 }

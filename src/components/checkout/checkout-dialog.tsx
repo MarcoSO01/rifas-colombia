@@ -376,7 +376,10 @@ export function CheckoutDialog({ open, onOpenChange, raffle, numbers, paymentMet
                           <p className="font-semibold">Pagas {formatCOP(amountToPay)} en efectivo</p>
                           <p className="text-muted-foreground">{account.instructions ?? CASH_FALLBACK.instructions}</p>
                           <p className="flex items-center gap-1 text-xs text-sky-200">
-                            <Clock className="h-3.5 w-3.5" /> Tus números quedan apartados {raffle.hold_minutes} minutos.
+                            <Clock className="h-3.5 w-3.5" />{" "}
+                            {raffle.hold_minutes > 0
+                              ? `Tus números quedan apartados ${raffle.hold_minutes} minutos.`
+                              : "Tus números quedan apartados hasta que confirmemos tu pago."}
                           </p>
                         </div>
                       </div>
@@ -530,7 +533,11 @@ function SuccessView({
       <div className="rounded-2xl border border-sky-400/30 bg-sky-400/10 p-4 text-sm">
         <p className="font-semibold text-sky-100">Estado: En verificación</p>
         <p className="mt-1 text-sky-100/80">
-          Reserva activa por <Countdown to={tx.expires_at} className="text-sky-50" />. Si no se confirma el pago en ese tiempo, los números se liberan.
+          {tx.expires_at ? (
+            <>Reserva activa por <Countdown to={tx.expires_at} className="text-sky-50" />. Si no se confirma el pago en ese tiempo, los números se liberan.</>
+          ) : (
+            <>Tus números quedan apartados a tu nombre mientras verificamos el pago. Te avisamos por WhatsApp.</>
+          )}
         </p>
       </div>
 

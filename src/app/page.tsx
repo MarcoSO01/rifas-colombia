@@ -46,8 +46,8 @@ export default async function HomePage() {
       {/* Presentación + video "cómo participar" */}
       <section
         className={cn(
-          "relative overflow-hidden rounded-[2rem] border border-brand-400/20 bg-gradient-to-br from-zinc-950 via-red-950/40 to-black p-6 sm:p-10",
-          hasVideo && "grid items-center gap-8 lg:grid-cols-2",
+          "relative grid items-center gap-8 overflow-hidden rounded-[2rem] border border-brand-400/25 bg-gradient-to-br from-zinc-900 via-red-950/50 to-zinc-950 p-6 sm:p-10",
+          hasVideo ? "lg:grid-cols-2" : "md:grid-cols-[minmax(0,1fr)_auto]",
         )}
       >
         <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-brand-400/20 blur-3xl" />
@@ -56,8 +56,10 @@ export default async function HomePage() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/40 bg-brand-500/10 px-3 py-1 text-xs font-semibold text-brand-200">
             <Sparkles className="h-3.5 w-3.5" /> Sorteos con la lotería oficial
           </span>
-          <h1 className="font-display text-4xl font-black italic leading-[1.05] sm:text-5xl xl:text-6xl">
-            Elige tu número y <span className="text-gradient">gana en grande</span>
+          {/* leading amplio + padding: evita que la letra cursiva se vea cortada */}
+          <h1 className="font-display text-[2.1rem] font-black italic leading-[1.18] sm:text-5xl xl:text-6xl">
+            ¡Tu suerte tiene número{" "}
+            <span className="text-gradient box-decoration-clone pb-1 pr-2">y grandes premios te esperan!</span>
           </h1>
           <p className="text-base text-muted-foreground sm:text-lg">
             {settings.tagline ??
@@ -70,6 +72,18 @@ export default async function HomePage() {
           </div>
           <SocialLinks settings={settings} className="pt-2" />
         </div>
+        {!hasVideo && (
+          /* Logo grande al lado del título para que no quede vacío */
+          <div className="relative mx-auto flex items-center justify-center md:mx-0">
+            <div className="absolute inset-0 rounded-full bg-brand-500/25 blur-3xl" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={settings.logo_url ?? "/logo.png"}
+              alt={settings.brand_name}
+              className="relative w-56 max-w-full object-contain drop-shadow-[0_10px_40px_rgba(225,6,0,0.45)] sm:w-72 lg:w-96"
+            />
+          </div>
+        )}
         {hasVideo && (
           <div className="relative space-y-2">
             <p className="flex items-center gap-2 font-display text-lg font-bold">

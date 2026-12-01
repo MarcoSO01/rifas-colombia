@@ -7,7 +7,6 @@ import type { MediaKind, PaymentMethod, Raffle } from "@/lib/types";
 import { cn, formatCOP, padNumber } from "@/lib/utils";
 import { effectiveStatus, useNow, useRaffleTickets } from "@/hooks/use-raffle-tickets";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { GridLegend, NumberGrid } from "./number-grid";
 import { HowToSteps } from "@/components/help/how-to-steps";
 import { HowToVideoButton } from "@/components/help/howto-video-button";
@@ -152,8 +151,8 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
           </div>
         )}
 
-        <Card>
-          <CardContent className="space-y-4 p-4 sm:p-6">
+        <div className="board-panel">
+          <div className="space-y-4 p-3 sm:p-6">
             {!salesOpen && (
               <p className="rounded-xl border border-sky-400/30 bg-sky-400/10 p-3 text-center text-sm text-sky-100">
                 {raffle.status === "finished"
@@ -176,8 +175,8 @@ export function RaffleBoard({ raffle, paymentMethods, ownerWhatsapp, howto }: Pr
               onRandom={salesOpen ? pickRandom : undefined}
             />
             <GridLegend />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Barra fija de compra */}

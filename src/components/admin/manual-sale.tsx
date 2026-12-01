@@ -72,8 +72,10 @@ export function ManualSale({ raffle }: { raffle: Raffle }) {
         <CardDescription>Asigna números a un comprador que pagó en persona o por otro canal.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <NumberGrid total={raffle.total_numbers} tickets={tickets} now={now} selected={selected} onToggle={toggle} loading={loading} detailed />
-        <GridLegend detailed />
+        <div className="board-panel space-y-4 p-3 sm:p-4">
+          <NumberGrid total={raffle.total_numbers} tickets={tickets} now={now} selected={selected} onToggle={toggle} loading={loading} detailed />
+          <GridLegend detailed />
+        </div>
 
         {selected.size > 0 && (
           <p className="rounded-xl bg-brand-400/10 p-3 text-sm">

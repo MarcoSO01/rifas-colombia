@@ -47,7 +47,7 @@ export default async function EditRafflePage({ params }: { params: Promise<{ id:
         raffleId={raffle.id}
         placements={["gallery", "rules", "side_left", "side_right"]}
         title="Fotos, videos, PDF y banners de esta rifa"
-        description="Galería: recuadro del premio. ¿Cómo se juega?: sección para explicar la metodología con video, PDF del reglamento o imagen. Banners laterales: a los lados en computador y debajo en celular. Puedes subir archivos o pegar enlaces de YouTube, TikTok, Instagram, Facebook o Drive."
+        description="Galería: recuadro del premio. ¿Cómo se juega?: sección para explicar la metodología con video, PDF del reglamento o imagen. Fotos y videos / Publicidad: se muestran en una cuadrícula debajo del tablero. Puedes subir archivos o pegar enlaces de YouTube, TikTok, Instagram, Facebook o Drive."
       />
     </div>
   );

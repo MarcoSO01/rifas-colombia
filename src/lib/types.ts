@@ -100,8 +100,8 @@ export const PLACEMENT_LABEL: Record<MediaPlacement, string> = {
   home_banner: "Banner del inicio",
   gallery: "Galería del premio",
   rules: "¿Cómo se juega? (metodología)",
-  side_left: "Banner lateral izquierdo",
-  side_right: "Banner lateral derecho",
+  side_left: "Fotos y videos (abajo del tablero)",
+  side_right: "Publicidad (abajo del tablero)",
 };
 
 export interface SiteSettings {

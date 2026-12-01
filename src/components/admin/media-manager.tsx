@@ -25,8 +25,8 @@ const PLACEMENT_HINT: Record<MediaPlacement, string> = {
   home_banner: "Horizontal, ideal 1920×720 px",
   gallery: "Fotos/videos del premio, ideal 4:3 (1200×900 px)",
   rules: "Explica la metodología del juego: video, PDF del reglamento o una imagen",
-  side_left: "Vertical, ideal 500×1000 px",
-  side_right: "Vertical, ideal 500×1000 px",
+  side_left: "Se muestran en cuadrícula debajo del tablero (fotos, videos o enlaces)",
+  side_right: "Banners de publicidad en la cuadrícula de abajo del tablero",
 };
 
 interface Props {
