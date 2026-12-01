@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Countdown } from "@/components/raffle/countdown";
+import { LEGAL_DOCS } from "@/config/legal";
+import { minPartialAmount, orderTotal } from "@/lib/pricing";
 
 const CASH_FALLBACK: PaymentMethod = {
   id: "cash-default",
@@ -77,7 +79,11 @@ export function CheckoutDialog({ open, onOpenChange, raffle, numbers, paymentMet
   );
 
   const [buyer, setBuyer] = useState({ name: "", nationalId: "", phone: "" });
-  const [consent, setConsent] = useState(false);
+  // Consentimientos separados por finalidad. NUNCA se marcan solos.
+  const [adult, setAdult] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [acceptPrivacy, setAcceptPrivacy] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [plan, setPlan] = useState<PayPlan>("full");
   const [accountId, setAccountId] = useState(options[0]?.id);
   const [partialAmount, setPartialAmount] = useState("");
@@ -91,8 +97,8 @@ export function CheckoutDialog({ open, onOpenChange, raffle, numbers, paymentMet
   const account = options.find((o) => o.id === accountId) ?? options[0];
   const method: PayMethod = account?.method ?? "cash";
   const needsReceipt = method !== "cash";
-  const total = numbers.length * raffle.ticket_price;
-  const minPartial = Math.ceil((total * raffle.min_partial_percent) / 100);
+  const total = orderTotal(raffle.ticket_price, numbers.length);
+  const minPartial = minPartialAmount(total, raffle.min_partial_percent);
   const partialValue = Number(partialAmount.replace(/\D/g, "")) || 0;
   const amountToPay = plan === "full" ? total : partialValue;
 
@@ -106,10 +112,11 @@ export function CheckoutDialog({ open, onOpenChange, raffle, numbers, paymentMet
     setFile(null);
     setPreview(null);
     try {
+      // Solo si el comprador pidió que se recordaran sus datos en este celular
       const saved = JSON.parse(localStorage.getItem(BUYER_KEY) ?? "null");
       if (saved) {
         setBuyer({ name: saved.name ?? "", nationalId: saved.nationalId ?? "", phone: saved.phone ?? "" });
-        setConsent(true);
+        setRemember(true);
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,7 +152,8 @@ export function CheckoutDialog({ open, onOpenChange, raffle, numbers, paymentMet
     if (plan === "partial" && (partialValue < minPartial || partialValue >= total))
       return `El abono debe estar entre ${formatCOP(minPartial)} y ${formatCOP(total - 1)}.`;
     if (needsReceipt && !file) return "Adjunta la foto o PDF del comprobante.";
-    if (!consent) return "Acepta el tratamiento de datos para continuar.";
+    if (!adult) return "Confirma que eres mayor de 18 años.";
+    if (!acceptTerms || !acceptPrivacy) return "Acepta el reglamento y la política de datos para continuar.";
     return null;
   })();
 
@@ -155,9 +163,11 @@ export function CheckoutDialog({ open, onOpenChange, raffle, numbers, paymentMet
       ? "Escribe tu número de identificación."
       : !phoneOk
         ? "Escribe tu celular de 10 dígitos."
-        : !consent
-          ? "Acepta el tratamiento de datos para continuar."
-          : null;
+        : !adult
+          ? "Confirma que eres mayor de 18 años."
+          : !acceptTerms || !acceptPrivacy
+            ? "Acepta el reglamento y la política de datos para continuar."
+            : null;
   const errorStep1 =
     plan === "partial" && (partialValue < minPartial || partialValue >= total)
       ? `El abono debe estar entre ${formatCOP(minPartial)} y ${formatCOP(total - 1)}.`
@@ -183,7 +193,10 @@ export function CheckoutDialog({ open, onOpenChange, raffle, numbers, paymentMet
       fd.set("name", buyer.name.trim());
       fd.set("nationalId", buyer.nationalId.replace(/[.\s-]/g, ""));
       fd.set("phone", normalizePhone(buyer.phone));
-      fd.set("consent", String(consent));
+      fd.set("adult", String(adult));
+      fd.set("consentTerms", String(acceptTerms));
+      fd.set("consentPrivacy", String(acceptPrivacy));
+      fd.set("rememberDevice", String(remember));
       if (needsReceipt && file) {
         const upload = await compressImage(file);
         if (upload.size > MAX_FILE) throw new Error("FILE_TOO_LARGE");
@@ -260,12 +273,34 @@ export function CheckoutDialog({ open, onOpenChange, raffle, numbers, paymentMet
                 <p className="text-xs text-muted-foreground">A este celular te llega la confirmación con tus números.</p>
               </section>
 
-              <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-muted-foreground">
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-400" />
-                <span>
-                  Soy mayor de 18 años y autorizo el tratamiento de mis datos para gestionar mi compra, enviarme mensajes por
-                  WhatsApp sobre esta rifa y la entrega del premio (Ley 1581 de 2012).
-                </span>
+              <fieldset className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-zinc-300">
+                <legend className="px-1 text-xs font-semibold text-foreground">Autorizaciones (obligatorias para participar)</legend>
+                <label className="flex items-start gap-3">
+                  <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#e10600]" />
+                  <span>Soy <b>mayor de 18 años</b>. La ley prohíbe vender juegos de suerte y azar a menores de edad.</span>
+                </label>
+                <label className="flex items-start gap-3">
+                  <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#e10600]" />
+                  <span>
+                    Leí y acepto el{" "}
+                    <Link href={LEGAL_DOCS.terminos.ruta} target="_blank" className="font-semibold text-white underline underline-offset-2">reglamento y términos</Link>{" "}
+                    y la{" "}
+                    <Link href={LEGAL_DOCS.reembolsos.ruta} target="_blank" className="font-semibold text-white underline underline-offset-2">política de reembolsos</Link>.
+                  </span>
+                </label>
+                <label className="flex items-start gap-3">
+                  <input type="checkbox" checked={acceptPrivacy} onChange={(e) => setAcceptPrivacy(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#e10600]" />
+                  <span>
+                    Autorizo el tratamiento de mi nombre, cédula y celular para gestionar esta compra, enviarme por WhatsApp la
+                    confirmación y avisos de esta rifa, y entregar el premio, según la{" "}
+                    <Link href={LEGAL_DOCS.privacidad.ruta} target="_blank" className="font-semibold text-white underline underline-offset-2">política de datos</Link>{" "}
+                    (Ley 1581 de 2012).
+                  </span>
+                </label>
+              </fieldset>
+              <label className="flex items-start gap-3 px-1 text-xs text-zinc-300">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#e10600]" />
+                <span>Opcional: recordar mis datos en este celular para la próxima compra (no lo marques si el celular es compartido).</span>
               </label>
 
                 </div>
@@ -544,7 +579,9 @@ function SuccessView({
       {whatsapp.mode !== "manual" && whatsapp.buyerSent ? (
         <p className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-200">
           <MessageCircle className="h-4 w-4" />
-          {whatsapp.mode === "bot" ? "En unos minutos te llega la confirmación por WhatsApp." : "Te enviamos la confirmación por WhatsApp."}
+          {whatsapp.mode === "bot"
+            ? "Te enviaremos la confirmación por WhatsApp. Si no te llega, consulta tus números en «Consultar mis números»."
+            : "Te enviamos la confirmación por WhatsApp."}
         </p>
       ) : (
         whatsapp.buyerText && (

@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIp, publicErrorCode } from "@/lib/api-errors";
 import { sniffFileType, validateOrderInput, type ReceiptType } from "@/lib/security";
 import { logSecurityEvent } from "@/lib/security-log";
+import { recordConsents } from "@/lib/privacy";
+import { orderTotal } from "@/lib/pricing";
 import { purchaseBuyerMessage, purchaseOwnerMessage, type RaffleInfo } from "@/lib/messages";
 import { queueWhatsApp, sendTemplate, whatsappMode } from "@/lib/whatsapp";
 import { mergeSettings } from "@/lib/settings";
@@ -51,7 +53,10 @@ export async function POST(req: Request) {
     return fail(parsed.code);
   }
   const { raffleId, method, plan, amountDeclared, name, nationalId, phone, numbers } = parsed.value;
-  if (form.get("consent") !== "true") return fail("CONSENT_REQUIRED");
+  // Consentimientos separados por finalidad (ninguno viene marcado por defecto en el formulario)
+  if (form.get("adult") !== "true") return fail("ADULT_REQUIRED");
+  if (form.get("consentTerms") !== "true" || form.get("consentPrivacy") !== "true") return fail("CONSENT_REQUIRED");
+  const rememberDevice = form.get("rememberDevice") === "true";
 
   // 2. Anti-abuso: máx. 8 intentos de compra cada 10 min por IP
   const ipKey = "order:" + createHash("sha256").update(ip + (process.env.RATE_LIMIT_SALT ?? "rifas")).digest("hex").slice(0, 32);
@@ -107,6 +112,20 @@ export async function POST(req: Request) {
   if (error || !tx) {
     if (receiptPath) await admin.storage.from("receipts").remove([receiptPath]);
     return fail(publicErrorCode(error?.message), 400);
+  }
+
+  // ----- Registro de consentimientos (versión del texto aceptado) -----
+  await recordConsents(admin, { nationalId, phone, transactionId: tx.id }, [
+    { purpose: "adult", granted: true },
+    { purpose: "terms", granted: true },
+    { purpose: "privacy", granted: true },
+    { purpose: "remember_device", granted: rememberDevice },
+  ]);
+
+  // ----- Lo mostrado = lo cobrado: la BD debe haber cobrado precio × cantidad -----
+  const { data: priced } = await admin.from("raffles").select("ticket_price").eq("id", tx.raffle_id).single<{ ticket_price: number }>();
+  if (priced && Number(tx.amount_total) !== orderTotal(Number(priced.ticket_price), tx.numbers.length)) {
+    console.error(`[orders] total inesperado en ${tx.code}: cobrado ${tx.amount_total}, esperado ${orderTotal(Number(priced.ticket_price), tx.numbers.length)}`);
   }
 
   // ----- Mensajes de WhatsApp (nunca bloquean la compra) -----
