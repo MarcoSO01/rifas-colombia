@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteSettings } from "@/lib/settings";
-import { CARD_SIZE, cardText, loadFonts, loadImage, ShareCard } from "@/lib/share-card";
+import { CARD_SIZE, cardText, loadFonts, loadImage, loadPublicImage, ShareCard } from "@/lib/share-card";
 import type { ShareRaffle } from "@/lib/share";
 
 // Vista previa al compartir el enlace en WhatsApp, Facebook, X, etc.
@@ -21,14 +21,13 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const settings = await getSiteSettings();
   const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const host = new URL(site).host;
-  const logoUrl = settings.logo_url?.startsWith("/") ? `${site.replace(/\/$/, "")}${settings.logo_url}` : settings.logo_url;
 
   const fallback: ShareRaffle = {
     title: settings.brand_name, slug, prize: "Gran sorteo", ticket_price: 0, total_numbers: 100, draw_date: null, lottery_reference: null,
   };
   const r = raffle ?? fallback;
   const [logo, image, fonts] = await Promise.all([
-    loadImage(logoUrl),
+    settings.logo_url?.startsWith("/") ? loadPublicImage(settings.logo_url, site) : loadImage(settings.logo_url),
     loadImage(raffle?.image_url),
     loadFonts(cardText(r, host, settings.brand_name)),
   ]);

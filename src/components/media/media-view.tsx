@@ -6,6 +6,7 @@ import type { MediaKind } from "@/lib/types";
 import { resolveMedia } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { YouTubeEmbed } from "./youtube-embed";
+import { safeHref } from "@/lib/security";
 
 export interface MediaLike {
   kind: MediaKind;
@@ -23,8 +24,12 @@ interface Props {
 }
 
 /** Muestra cualquier multimedia: imagen, video, YouTube, TikTok/IG/FB/Vimeo/Drive o PDF */
-export function MediaView({ item, layout = "natural", className, videoProps }: Props) {
+export function MediaView({ item: rawItem, layout = "natural", className, videoProps }: Props) {
   const fill = layout === "fill";
+  // Solo enlaces http(s) o rutas internas: bloquea "javascript:", "data:", etc.
+  const safeUrl = safeHref(rawItem.url);
+  if (!safeUrl) return null;
+  const item = { ...rawItem, url: safeUrl, link_url: safeHref(rawItem.link_url) ?? null };
   const resolved = item.kind === "embed" || item.kind === "youtube" ? resolveMedia(item.url) : null;
 
   let content: React.ReactNode = null;

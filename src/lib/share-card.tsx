@@ -1,6 +1,7 @@
 /* Imagen para redes y vista previa de enlaces (se renderiza con next/og) */
 import type { ShareRaffle } from "@/lib/share";
 import { formatCOP, formatDate, padNumber } from "@/lib/utils";
+import { isSafeServerFetchUrl } from "@/lib/security";
 
 
 export type CardFormat = "og" | "square" | "story";
@@ -12,11 +13,35 @@ export const CARD_SIZE: Record<CardFormat, { width: number; height: number }> = 
 
 const RED = "#e10600";
 
+/** Imagen de la carpeta public/ (p. ej. "/logo.png"), leída del disco: sin peticiones de red */
+export async function loadPublicImage(path: string, siteUrl?: string): Promise<string | null> {
+  const fromDisk = await readPublicFile(path);
+  if (fromDisk) return fromDisk;
+  // Respaldo: la copia pública del propio sitio (solo si es https)
+  return siteUrl ? loadImage(`${siteUrl.replace(/\/$/, "")}${path}`) : null;
+}
+
+async function readPublicFile(path: string): Promise<string | null> {
+  const clean = path.split(/[?#]/)[0];
+  if (!/^\/[A-Za-z0-9._\-\/]+\.(png|jpe?g|gif)$/i.test(clean) || clean.includes("..")) return null;
+  try {
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const buf = await readFile(join(process.cwd(), "public", clean));
+    const type = /\.png$/i.test(clean) ? "image/png" : /\.gif$/i.test(clean) ? "image/gif" : "image/jpeg";
+    return `data:${type};base64,${buf.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 /** Descarga una imagen y la devuelve como data URL (solo PNG/JPEG/GIF, que es lo que soporta el generador) */
 export async function loadImage(url: string | null | undefined): Promise<string | null> {
-  if (!url) return null;
+  // Solo https público (evita que el servidor descargue direcciones internas: SSRF)
+  if (!url || !isSafeServerFetchUrl(url)) return null;
   try {
-    const res = await fetch(url, { cache: "force-cache" });
+    const res = await fetch(url, { cache: "force-cache", redirect: "error", signal: AbortSignal.timeout(8000) });
+    if (Number(res.headers.get("content-length") ?? 0) > 8 * 1024 * 1024) return null;
     const type = res.headers.get("content-type")?.split(";")[0] ?? "";
     if (!res.ok || !["image/png", "image/jpeg", "image/gif"].includes(type)) return null;
     const buf = Buffer.from(await res.arrayBuffer());

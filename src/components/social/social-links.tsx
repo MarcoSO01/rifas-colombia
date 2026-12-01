@@ -1,12 +1,13 @@
 import type { SiteSettings } from "@/lib/types";
 import { cn, whatsappLink } from "@/lib/utils";
+import { safeHref } from "@/lib/security";
 import { FacebookIcon, InstagramIcon, TikTokIcon, WhatsAppIcon } from "./icons";
 
 export function SocialLinks({ settings, className, size = "md" }: { settings: SiteSettings; className?: string; size?: "sm" | "md" }) {
   const links = [
-    settings.facebook_url && { href: settings.facebook_url, label: "Facebook", Icon: FacebookIcon },
-    settings.instagram_url && { href: settings.instagram_url, label: "Instagram", Icon: InstagramIcon },
-    settings.tiktok_url && { href: settings.tiktok_url, label: "TikTok", Icon: TikTokIcon },
+    safeHref(settings.facebook_url) && { href: safeHref(settings.facebook_url)!, label: "Facebook", Icon: FacebookIcon },
+    safeHref(settings.instagram_url) && { href: safeHref(settings.instagram_url)!, label: "Instagram", Icon: InstagramIcon },
+    safeHref(settings.tiktok_url) && { href: safeHref(settings.tiktok_url)!, label: "TikTok", Icon: TikTokIcon },
     settings.owner_whatsapp && { href: whatsappLink(settings.owner_whatsapp, "Hola, quiero información sobre los sorteos"), label: "WhatsApp", Icon: WhatsAppIcon },
   ].filter(Boolean) as { href: string; label: string; Icon: typeof FacebookIcon }[];
   if (!links.length) return null;
