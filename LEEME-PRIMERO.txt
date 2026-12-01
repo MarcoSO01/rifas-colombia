@@ -1,0 +1,63 @@
+﻿RIFAS - IÑISTARE SORTEOS
+========================
+
+Esta carpeta tiene TODO lo necesario: la página web, el bot de WhatsApp,
+las instrucciones de la base de datos y los documentos.
+
+La página pública (para todo el mundo) ya está en internet y funciona
+aunque tu PC esté apagado:
+    https://rifas-colombia-rose.vercel.app
+
+
+ACCESOS DIRECTOS (doble clic)
+-----------------------------
+1-ABRIR-PAGINA-EN-MI-PC.bat     Abre una copia de la página SOLO en tu PC
+                                (para probar cambios antes de publicarlos).
+2-INICIAR-BOT-WHATSAPP.bat      Inicia el bot que envía los WhatsApp.
+                                Debe quedar abierto mientras vendes.
+3-BOT-WHATSAPP-ESCANEAR-QR.bat  Igual que el 2, pero mostrando el navegador:
+                                úsalo si el bot te pide escanear el QR.
+4-PUBLICAR-CAMBIOS.bat          Sube a internet los cambios que hagas aquí.
+
+
+QUÉ HAY EN CADA CARPETA
+-----------------------
+bot\            Bot de WhatsApp (ya tiene tu sesión: no hay que escanear de nuevo).
+src\            Código de la página.
+supabase\       Instrucciones SQL de la base de datos (ver abajo).
+public\         Logo.
+tests\          Pruebas automáticas de seguridad y accesibilidad.
+.env.local      CLAVES SECRETAS. Nunca lo compartas ni lo subas a ningún lado.
+                (El bot también usa este archivo.)
+
+SECURITY_REPORT.md     Informe de seguridad.
+COMPLIANCE_REPORT.md   Informe de privacidad, legal y accesibilidad.
+CREDITS.md             Licencias de imágenes, fuentes y librerías.
+README.md              Guía técnica completa.
+
+
+BASE DE DATOS (Supabase -> SQL Editor)
+--------------------------------------
+Abre cada archivo de la carpeta supabase\, copia TODO (Ctrl+A, Ctrl+C),
+pégalo en Supabase y dale Run. Ya ejecutados: schema, 002, 003, 004 y 005.
+FALTAN:
+    006_seguridad.sql      (si avisa de RLS: "Run and enable RLS")
+    007_privacidad.sql     (si avisa de RLS: "Run and enable RLS")
+
+
+PENDIENTES IMPORTANTES
+----------------------
+1. Cambiar la clave secreta de Supabase (quedó visible en una captura).
+   Pasos exactos en SECURITY_REPORT.md, sección 4.1.
+2. Completar los datos de la empresa y el número de autorización de la rifa
+   en src\config\legal.ts (o mandárselos a Claude).
+3. Que un abogado revise los documentos legales (son borradores).
+4. Reemplazar las fotos de origen desconocido (ver CREDITS.md).
+
+
+NOTA
+----
+La carpeta vieja (Descargas\rifas-colombia) quedó igual, como respaldo.
+Desde ahora trabaja SOLO en esta carpeta RIFAS. Cuando compruebes que todo
+funciona, puedes borrar la vieja y los .zip viejos (rifas-colombia.zip,
+rifas-colombia-v3.zip, rifas-colombia-v3) si quieres.
