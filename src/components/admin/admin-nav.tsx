@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, LayoutTemplate, Landmark, Ticket } from "lucide-react";
+import { ClipboardCheck, LayoutTemplate, Landmark, ShieldAlert, Ticket } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/admin/rifas", label: "Rifas", icon: Ticket },
   { href: "/admin/pagos", label: "Medios de pago", icon: Landmark },
   { href: "/admin/contenido", label: "Contenido", icon: LayoutTemplate },
+  { href: "/admin/seguridad", label: "Seguridad", icon: ShieldAlert },
 ];
 
 export function AdminNav() {
