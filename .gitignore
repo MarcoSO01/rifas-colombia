@@ -11,3 +11,6 @@ bot/node_modules
 bot/.env
 bot/.sesion-whatsapp
 bot/.wwebjs_cache
+
+# Salidas de pruebas y builds locales
+tests/*.txt
