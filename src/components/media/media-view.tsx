@@ -7,6 +7,7 @@ import { resolveMedia } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { YouTubeEmbed } from "./youtube-embed";
 import { safeHref } from "@/lib/security";
+import { ThirdPartyNotice, useConsent } from "@/components/privacy/consent";
 
 export interface MediaLike {
   kind: MediaKind;
@@ -36,7 +37,7 @@ export function MediaView({ item: rawItem, layout = "natural", className, videoP
 
   if (item.kind === "image") {
     // eslint-disable-next-line @next/next/no-img-element
-    content = <img src={item.url} alt={item.caption ?? ""} loading="lazy" className={cn("w-full object-cover", fill ? "h-full" : "h-auto rounded-2xl")} />;
+    content = <img src={item.url} alt={item.caption ?? "Imagen promocional de la rifa"} loading="lazy" className={cn("w-full object-cover", fill ? "h-full" : "h-auto rounded-2xl")} />;
   } else if (item.kind === "video") {
     content = (
       <video
@@ -75,6 +76,8 @@ export function MediaView({ item: rawItem, layout = "natural", className, videoP
 /** Carga el reproductor externo solo al tocar (más rápido en celular) */
 function LazyIframe({ src, provider, vertical, fill }: { src: string; provider: string; vertical: boolean; fill: boolean }) {
   const [on, setOn] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const { multimedia } = useConsent();
   return (
     <div
       className={cn(
@@ -85,30 +88,40 @@ function LazyIframe({ src, provider, vertical, fill }: { src: string; provider: 
       {on ? (
         <iframe
           src={src}
-          title={provider}
+          title={`Video de ${provider}`}
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
           allowFullScreen
           className="absolute inset-0 h-full w-full border-0"
         />
       ) : (
-        <button type="button" onClick={() => setOn(true)} className="group absolute inset-0 grid place-items-center bg-gradient-to-br from-zinc-900 to-black">
+        asking ? (
+          <ThirdPartyNotice provider={provider} onAllowOnce={() => setOn(true)} />
+        ) : (
+        <button type="button" onClick={() => (multimedia ? setOn(true) : setAsking(true))} className="group absolute inset-0 grid place-items-center bg-gradient-to-br from-zinc-900 to-black focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white">
           <span className="flex flex-col items-center gap-3">
             <span className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 shadow-brand transition group-hover:scale-110">
-              <Play className="h-7 w-7 translate-x-0.5 fill-white text-white" />
+              <Play className="h-7 w-7 translate-x-0.5 fill-white text-white" aria-hidden />
             </span>
-            <span className="text-sm font-semibold text-white/80">Ver video de {provider}</span>
+            <span className="text-sm font-semibold text-white/90">Ver video de {provider}</span>
           </span>
         </button>
+        )
       )}
     </div>
   );
 }
 
+const SUPABASE_HOST = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host; } catch { return ""; }
+})();
+const isOwnFile = (url: string) => url.startsWith("/") || (SUPABASE_HOST !== "" && url.includes(`//${SUPABASE_HOST}/`));
+
 function PdfCard({ url, caption, fill }: { url: string; caption?: string | null; fill: boolean }) {
+  const preview = isOwnFile(url); // un PDF de otro sitio no se incrusta (podría poner cookies de terceros)
   return (
     <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-950", fill && "h-full rounded-none border-0")}>
       {/* Vista previa en computador (los celulares abren el PDF aparte) */}
-      <iframe src={`${url}#view=FitH&toolbar=0`} title={caption ?? "PDF"} className={cn("hidden w-full bg-white md:block", fill ? "flex-1" : "h-[480px]")} />
+      {preview && <iframe src={`${url}#view=FitH&toolbar=0`} title={caption ?? "Documento PDF"} className={cn("hidden w-full bg-white md:block", fill ? "flex-1" : "h-[480px]")} />}
       <div className={cn("flex items-center gap-3 p-4", fill && "md:hidden flex-1 justify-center")}>
         <FileText className="h-9 w-9 shrink-0 text-brand-400" />
         <div className="min-w-0 flex-1">
@@ -116,7 +129,7 @@ function PdfCard({ url, caption, fill }: { url: string; caption?: string | null;
           <p className="text-xs text-muted-foreground">Toca para abrir o descargar</p>
         </div>
         <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-bold text-neutral-950">
-          <ExternalLink className="h-3.5 w-3.5" /> Abrir
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Abrir <span className="sr-only">{caption || "documento PDF"} (se abre en otra pestaña)</span>
         </a>
       </div>
     </div>
