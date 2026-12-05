@@ -60,7 +60,7 @@ export default async function RafflePage({ params }: Params) {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] px-3 py-6 sm:px-6 lg:py-10">
+    <div className="mx-auto w-full max-w-[1200px] px-3 py-6 sm:px-6 lg:py-10">
       {/* Info del premio a un lado y el tablero grande al otro */}
       <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[360px_minmax(0,1fr)]">
         {/* Info de la rifa */}
