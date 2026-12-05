@@ -64,7 +64,7 @@ export default async function RafflePage({ params }: Params) {
       {/* Info del premio a un lado y el tablero grande al otro */}
       <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[360px_minmax(0,1fr)]">
         {/* Info de la rifa */}
-        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <aside className="space-y-4 lg:self-start">
           <div className="glass overflow-hidden rounded-3xl">
             <MediaCarousel
               slides={slides}
